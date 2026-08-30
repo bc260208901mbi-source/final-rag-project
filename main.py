@@ -12,26 +12,25 @@ app = FastAPI(title="Simple RAG Chatbot")
 def root():
     return {"status": "ok", "message": "RAG Chatbot API is running"}
 
-
-# Add CORS middleware
+# CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allow all origins (change to specific origins in production)
+    allow_origins=["*"],
     allow_credentials=True,
-    allow_methods=["*"],  # Allow all methods
-    allow_headers=["*"],  # Allow all headers
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
-
 
 @app.post("/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
     # 1. Convert question to embedding
     embedding = get_embedding(request.question)
 
-    # 2. Retrieve relevant context from Pinecone
-    contexts = query_pinecone(embedding)
+    # 2. Retrieve relevant context from Pinecone (list of text chunks)
+    contexts = query_pinecone(embedding)   # returns List[str]
 
-    # 3. Generate final answer with Groq
+    # 3. Generate final answer with Groq (or your LLM)
     answer = generate_answer(request.question, contexts)
 
-    return ChatResponse(answer=answer)
+    # 4. Return both answer AND the retrieved chunks as sources
+    return ChatResponse(answer=answer, sources=contexts)
